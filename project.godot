@@ -1,0 +1,15 @@
+config_version=5
+
+[application]
+
+config/name="Fast Scene Demo"
+run/main_scene="res://demo/demo_title.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/fast_scene/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
