@@ -1,13 +1,49 @@
 [gd_scene format=3]
 
-[node name="Demo_title" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+[node name="DemoTitle" type="Node2D"]
+
+[node name="Sky" type="Polygon2D" parent="."]
+color = Color(0.10, 0.12, 0.28, 1)
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 648, 0, 648)
+
+[node name="Moon" type="Polygon2D" parent="."]
+color = Color(0.98, 0.93, 0.70, 1)
+polygon = PackedVector2Array(970, 150, 968, 168, 961, 185, 949, 199, 935, 211, 918, 218, 900, 220, 882, 218, 865, 211, 851, 199, 839, 185, 832, 168, 830, 150, 832, 132, 839, 115, 851, 101, 865, 89, 882, 82, 900, 80, 918, 82, 935, 89, 949, 101, 961, 115, 968, 132)
+
+[node name="FarHills" type="Polygon2D" parent="."]
+color = Color(0.18, 0.20, 0.42, 1)
+polygon = PackedVector2Array(0, 648, 0, 387, 48, 381, 96, 381, 144, 387, 192, 399, 240, 415, 288, 432, 336, 448, 384, 461, 432, 469, 480, 470, 528, 464, 576, 453, 624, 438, 672, 421, 720, 404, 768, 391, 816, 382, 864, 380, 912, 384, 960, 394, 1008, 409, 1056, 426, 1104, 443, 1152, 457, 1152, 648)
+
+[node name="NearHills" type="Polygon2D" parent="."]
+color = Color(0.12, 0.14, 0.30, 1)
+polygon = PackedVector2Array(0, 648, 0, 503, 48, 514, 96, 530, 144, 547, 192, 558, 240, 560, 288, 552, 336, 537, 384, 520, 432, 506, 480, 500, 528, 503, 576, 515, 624, 532, 672, 548, 720, 558, 768, 559, 816, 551, 864, 536, 912, 519, 960, 506, 1008, 500, 1056, 504, 1104, 517, 1152, 533, 1152, 648)
+
+[node name="Castle" type="Polygon2D" parent="."]
+color = Color(0.08, 0.09, 0.20, 1)
+polygon = PackedVector2Array(470, 560, 470, 360, 500, 360, 500, 330, 530, 330, 530, 360, 560, 360, 560, 300, 600, 260, 640, 300, 640, 360, 670, 360, 670, 330, 700, 330, 700, 360, 730, 360, 730, 560)
+
+[node name="StartButton" type="Polygon2D" parent="."]
+color = Color(0.95, 0.55, 0.25, 1)
+polygon = PackedVector2Array(456, 470, 696, 470, 696, 526, 456, 526)
 
 [node name="Label" type="Label" parent="."]
-layout_mode = 0
-offset_left = 40.0
-offset_top = 40.0
-text = "demo_title"
+offset_left = 360.0
+offset_top = 120.0
+offset_right = 1260.0
+offset_bottom = 264.0
+theme_override_colors/font_color = Color(1, 0.92, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 72
+text = "STAR TRAIL"
+
+[node name="StartLabel" type="Label" parent="."]
+offset_left = 486.0
+offset_top = 478.0
+offset_right = 1386.0
+offset_bottom = 534.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 28
+text = "PRESS START"

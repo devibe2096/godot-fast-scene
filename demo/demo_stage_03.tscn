@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[node name="DemoStage03" type="Node2D"]
+
+[node name="Sky" type="Polygon2D" parent="."]
+color = Color(0.70, 0.82, 0.95, 1)
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 648, 0, 648)
+
+[node name="Mountain1" type="Polygon2D" parent="."]
+color = Color(0.55, 0.62, 0.75, 1)
+polygon = PackedVector2Array(100, 648, 420, 170, 740, 648)
+
+[node name="Snow1" type="Polygon2D" parent="."]
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(345, 255, 420, 170, 495, 255, 450, 240, 420, 265, 390, 240)
+
+[node name="Mountain2" type="Polygon2D" parent="."]
+color = Color(0.48, 0.55, 0.70, 1)
+polygon = PackedVector2Array(500, 648, 850, 220, 1152, 520, 1152, 648)
+
+[node name="Snow2" type="Polygon2D" parent="."]
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(780, 300, 850, 220, 920, 290, 880, 280, 850, 305, 815, 285)
+
+[node name="Ground" type="Polygon2D" parent="."]
+color = Color(0.95, 0.97, 1, 1)
+polygon = PackedVector2Array(0, 648, 0, 555, 48, 548, 96, 543, 144, 540, 192, 541, 240, 545, 288, 551, 336, 558, 384, 565, 432, 569, 480, 570, 528, 568, 576, 562, 624, 556, 672, 549, 720, 543, 768, 540, 816, 541, 864, 544, 912, 550, 960, 558, 1008, 564, 1056, 569, 1104, 570, 1152, 568, 1152, 648)
+
+[node name="Player" type="Polygon2D" parent="."]
+color = Color(0.95, 0.30, 0.30, 1)
+polygon = PackedVector2Array(120, 500, 160, 500, 160, 550, 120, 550)
+
+[node name="Label" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 940.0
+offset_bottom = 102.0
+theme_override_colors/font_color = Color(0.15, 0.2, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 36
+text = "STAGE 3  ゆきやま"
