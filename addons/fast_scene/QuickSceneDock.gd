@@ -54,6 +54,7 @@ const DROPDOWN_MAX_HEIGHT := 220
 const STOP_ICON_COLOR := Color("ff5a5f")
 const FAST_SCENE_ICON_COLOR := Color("ffffff")
 const THUMBNAIL_MAX_SIZE := 256
+const METADATA_SECTION := "quick_scenes"
 
 var thumbnail_directory := "res://.godot/quick_scene_runner/thumbnails"
 
@@ -68,14 +69,14 @@ func _ready() -> void:
 	# 旧版の端末ローカル設定を読み込んだ場合も、この時点で共有形式へ移行する。
 	save_scenes()
 	
-	selected_scene = EditorInterface.get_editor_settings().get_project_metadata("quick_scenes", "selected_scene", -1)
+	selected_scene = _get_metadata("selected_scene", -1)
 	scene_stack_tabs.current_tab = clampi(
-		EditorInterface.get_editor_settings().get_project_metadata("quick_scenes", "selected_stack", 0),
+		_get_metadata("selected_stack", 0),
 		0,
 		scene_stack_tabs.tab_count - 1
 	)
 	icon_order = _sanitize_icon_order(
-		EditorInterface.get_editor_settings().get_project_metadata("quick_scenes", "icon_order", PackedStringArray())
+		_get_metadata("icon_order", PackedStringArray())
 	)
 
 	for data in scene_list:
@@ -125,9 +126,7 @@ func _notification(what: int) -> void:
 			run_current_scene_button.icon = get_theme_icon(&"PlayScene", &"EditorIcons")
 			scene_stack_dropdown.icon = _make_updown_icon(get_theme_color(&"font_color", &"Button"))
 			if stack_new_button:
-				stack_new_button.icon = get_theme_icon(&"Add", &"EditorIcons")
-				stack_rename_button.icon = get_theme_icon(&"Rename", &"EditorIcons")
-				stack_delete_button.icon = get_theme_icon(&"Remove", &"EditorIcons")
+				_update_stack_action_icons()
 			_apply_icon_color(stop_project_button, STOP_ICON_COLOR)
 			_apply_icon_color(run_fast_scene_button, FAST_SCENE_ICON_COLOR)
 			
@@ -213,7 +212,7 @@ func move_icon(dragged: String, target: String, after: bool) -> void:
 		return
 	order.insert(target_index + (1 if after else 0), dragged)
 	icon_order = order
-	EditorInterface.get_editor_settings().set_project_metadata("quick_scenes", "icon_order", icon_order)
+	_set_metadata("icon_order", icon_order)
 	for scene: Control in _get_quick_scenes():
 		scene.apply_icon_order(icon_order)
 
@@ -522,9 +521,7 @@ func _on_scene_changed(root: Node):
 	add_current_scene_button.disabled = not root
 
 func _on_filesystem_changed() -> void:
-	for scene: Control in scenes_container.get_children():
-		if scene == drop_preview:
-			continue
+	for scene: Control in _get_quick_scenes():
 		scene.refresh_resolved_scene_path()
 	plugin.update_play_button()
 
@@ -547,7 +544,7 @@ func update_run_fast_scene_button() -> void:
 		run_fast_scene_button.disabled = scenes_container.get_child(selected_index).bound.disabled
 
 func _on_scene_stack_tabs_tab_changed(tab: int) -> void:
-	EditorInterface.get_editor_settings().set_project_metadata("quick_scenes", "selected_stack", tab)
+	_set_metadata("selected_stack", tab)
 	_update_visible_stack()
 	_sync_stack_dropdown()
 	plugin.update_play_button()
@@ -589,9 +586,7 @@ func _build_stack_popup() -> void:
 	stack_delete_button.pressed.connect(func() -> void:
 		if scene_stack_tabs.tab_count > 1:
 			_delete_stack(scene_stack_tabs.current_tab))
-	stack_new_button.icon = get_theme_icon(&"Add", &"EditorIcons")
-	stack_rename_button.icon = get_theme_icon(&"Rename", &"EditorIcons")
-	stack_delete_button.icon = get_theme_icon(&"Remove", &"EditorIcons")
+	_update_stack_action_icons()
 
 	root.add_child(HSeparator.new())
 
@@ -603,6 +598,11 @@ func _build_stack_popup() -> void:
 	stack_list = VBoxContainer.new()
 	stack_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack_scroll.add_child(stack_list)
+
+func _update_stack_action_icons() -> void:
+	stack_new_button.icon = get_theme_icon(&"Add", &"EditorIcons")
+	stack_rename_button.icon = get_theme_icon(&"Rename", &"EditorIcons")
+	stack_delete_button.icon = get_theme_icon(&"Remove", &"EditorIcons")
 
 func _make_stack_action_button(label: String, tooltip: String, parent: Control) -> Button:
 	var button := Button.new()
@@ -734,12 +734,11 @@ func _on_rename_stack_dialog_confirmed() -> void:
 	if new_name.is_empty():
 		return
 
-	scene_stack_tabs.set_tab_title(context_stack, new_name)
-	scene_stack_tabs.set_tab_tooltip(context_stack, "%sに登録したシーンを表示します。" % new_name)
+	_set_stack_name(context_stack, new_name)
 	_save_stack_names()
 	# 名前を付けたタブを既定タブにする。current_tabの変更でselected_stackへ保存され、次回起動時もこのタブが開く。
 	scene_stack_tabs.current_tab = context_stack
-	EditorInterface.get_editor_settings().set_project_metadata("quick_scenes", "selected_stack", context_stack)
+	_set_metadata("selected_stack", context_stack)
 	_update_visible_stack()
 	_sync_stack_dropdown()
 	context_stack = -1
@@ -748,10 +747,11 @@ func _on_add_stack_button_pressed() -> void:
 	if scene_stack_tabs.tab_count >= MAX_STACK_COUNT:
 		return
 
-	var tab_number := scene_stack_tabs.tab_count + 1
-	scene_stack_tabs.add_tab("Tab%02d" % tab_number)
-	scene_stack_tabs.set_tab_tooltip(tab_number - 1, "Tab%02dに登録したシーンを表示します。" % tab_number)
-	scene_stack_tabs.current_tab = tab_number - 1
+	var new_tab := scene_stack_tabs.tab_count
+	var tab_name := _default_stack_name(new_tab)
+	scene_stack_tabs.add_tab(tab_name)
+	scene_stack_tabs.set_tab_tooltip(new_tab, _stack_tooltip(tab_name))
+	scene_stack_tabs.current_tab = new_tab
 	_save_stack_count()
 	_save_stack_names()
 	_sync_stack_dropdown()
@@ -772,15 +772,14 @@ func _move_stack(from: int, insert_at: int) -> void:
 	var new_index_of := {}
 	for i in count:
 		new_index_of[order[i]] = i
-		scene_stack_tabs.set_tab_title(i, old_titles[order[i]])
-		scene_stack_tabs.set_tab_tooltip(i, "%sに登録したシーンを表示します。" % old_titles[order[i]])
+		_set_stack_name(i, old_titles[order[i]])
 	for scene: Control in _get_quick_scenes():
 		scene.stack_id = new_index_of[scene.stack_id]
 
 	var new_current: int = new_index_of[scene_stack_tabs.current_tab]
 	if new_current != scene_stack_tabs.current_tab:
 		scene_stack_tabs.current_tab = new_current
-	EditorInterface.get_editor_settings().set_project_metadata("quick_scenes", "selected_stack", new_current)
+	_set_metadata("selected_stack", new_current)
 	_save_stack_names()
 	_update_visible_stack()
 	_sync_stack_dropdown()
@@ -788,9 +787,7 @@ func _move_stack(from: int, insert_at: int) -> void:
 
 func _delete_stack(stack: int) -> void:
 	var destination_stack := maxi(stack - 1, 0)
-	for scene: Control in scenes_container.get_children():
-		if scene == drop_preview:
-			continue
+	for scene: Control in _get_quick_scenes():
 		if scene.stack_id == stack:
 			scene.stack_id = destination_stack
 		elif scene.stack_id > stack:
@@ -806,15 +803,11 @@ func _delete_stack(stack: int) -> void:
 
 func _update_visible_stack() -> void:
 	var current_stack := scene_stack_tabs.current_tab
-	for scene: Control in scenes_container.get_children():
-		if scene == drop_preview:
-			continue
+	for scene: Control in _get_quick_scenes():
 		scene.visible = scene.stack_id == current_stack
 
 func _restore_stack_tabs() -> void:
-	var local_saved_count: int = EditorInterface.get_editor_settings().get_project_metadata(
-		"quick_scenes", "stack_count", DEFAULT_STACK_COUNT
-	)
+	var local_saved_count: int = _get_metadata("stack_count", DEFAULT_STACK_COUNT)
 	var restored_count := saved_stack_count if saved_stack_count >= 0 else local_saved_count
 	var required_count := DEFAULT_STACK_COUNT
 	for data: Dictionary in scene_list:
@@ -822,30 +815,35 @@ func _restore_stack_tabs() -> void:
 
 	var stack_count := clampi(maxi(restored_count, required_count), DEFAULT_STACK_COUNT, MAX_STACK_COUNT)
 	while scene_stack_tabs.tab_count < stack_count:
-		var tab_number := scene_stack_tabs.tab_count + 1
-		scene_stack_tabs.add_tab("Tab%02d" % tab_number)
+		scene_stack_tabs.add_tab(_default_stack_name(scene_stack_tabs.tab_count))
 
-	var local_saved_names: PackedStringArray = EditorInterface.get_editor_settings().get_project_metadata(
-		"quick_scenes", "stack_names", PackedStringArray()
-	)
+	var local_saved_names: PackedStringArray = _get_metadata("stack_names", PackedStringArray())
 	var restored_names := saved_stack_names if not saved_stack_names.is_empty() else local_saved_names
 	for tab in scene_stack_tabs.tab_count:
-		var default_name := "Tab%02d" % (tab + 1)
+		var default_name := _default_stack_name(tab)
 		var tab_name := restored_names[tab].strip_edges() if tab < restored_names.size() else default_name
 		if tab_name.is_empty():
 			tab_name = default_name
-		scene_stack_tabs.set_tab_title(tab, tab_name)
-		scene_stack_tabs.set_tab_tooltip(tab, "%sに登録したシーンを表示します。" % tab_name)
+		_set_stack_name(tab, tab_name)
+
+## 名前を付けていないタブの既定名（添字0が「Tab01」）。
+func _default_stack_name(tab: int) -> String:
+	return "Tab%02d" % (tab + 1)
+
+func _stack_tooltip(tab_name: String) -> String:
+	return "%sに登録したシーンを表示します。" % tab_name
+
+## タブの表示名と、名前から作るツールチップを揃えて設定する。
+func _set_stack_name(tab: int, tab_name: String) -> void:
+	scene_stack_tabs.set_tab_title(tab, tab_name)
+	scene_stack_tabs.set_tab_tooltip(tab, _stack_tooltip(tab_name))
 
 func _save_stack_count() -> void:
-	EditorInterface.get_editor_settings().set_project_metadata(
-		"quick_scenes", "stack_count", scene_stack_tabs.tab_count
-	)
+	_set_metadata("stack_count", scene_stack_tabs.tab_count)
 	save_scenes()
 
 func _save_stack_names() -> void:
-	var stack_names := _get_stack_names()
-	EditorInterface.get_editor_settings().set_project_metadata("quick_scenes", "stack_names", stack_names)
+	_set_metadata("stack_names", _get_stack_names())
 	save_scenes()
 
 func _get_stack_names() -> PackedStringArray:
@@ -853,6 +851,13 @@ func _get_stack_names() -> PackedStringArray:
 	for tab in scene_stack_tabs.tab_count:
 		stack_names.append(scene_stack_tabs.get_tab_title(tab))
 	return stack_names
+
+## 端末ごとのプロジェクトメタデータ（"quick_scenes" セクション）の読み書き。
+func _get_metadata(key: String, default: Variant) -> Variant:
+	return EditorInterface.get_editor_settings().get_project_metadata(METADATA_SECTION, key, default)
+
+func _set_metadata(key: String, value: Variant) -> void:
+	EditorInterface.get_editor_settings().set_project_metadata(METADATA_SECTION, key, value)
 
 func _update_layout(layout: int) -> void:
 	if not is_node_ready():

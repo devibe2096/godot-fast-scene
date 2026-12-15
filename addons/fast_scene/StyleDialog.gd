@@ -26,22 +26,18 @@ func show_dialog(for_scene):
 	popup_centered()
 
 func _on_name_edit_text_changed(new_text: String) -> void:
-	if edited_scene == null:
-		return
-	edited_scene.style["name"] = new_text
-	edited_scene.apply_style()
-	edited_scene.request_save.emit()
+	_set_style_value("name", new_text)
 
 func _on_show_border_pressed() -> void:
-	if edited_scene == null:
-		return
-	edited_scene.style["show_border"] = show_border.button_pressed
-	edited_scene.apply_style()
-	edited_scene.request_save.emit()
+	_set_style_value("show_border", show_border.button_pressed)
 
-func _on_color_edit_color_changed(color: Color) -> void:
+func _on_color_edit_color_changed(_color: Color) -> void:
+	_set_style_value("border_color", color_edit.color.to_html(false))
+
+## 編集中の項目のスタイルを1つ書き換え、見た目へ反映して保存を依頼する。
+func _set_style_value(key: String, value: Variant) -> void:
 	if edited_scene == null:
 		return
-	edited_scene.style["border_color"] = color_edit.color.to_html(false)
+	edited_scene.style[key] = value
 	edited_scene.apply_style()
 	edited_scene.request_save.emit()

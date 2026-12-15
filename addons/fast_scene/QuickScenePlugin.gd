@@ -20,8 +20,6 @@ const LEGACY_SCENE_LIST = "addons/quick_scenes/scene_list"
 var scenes_path: String
 var label_state: ShowQuickRunLabelSetting
 var label_width: float
-var last_width: float
-var last_label_text: String
 var thumbnail_directory := "res://.godot/quick_scene_runner/thumbnails"
 
 var dock: EditorDock
@@ -104,9 +102,7 @@ func update_play_button():
 		dock.update_run_fast_scene_button()
 
 func save_scenes(scenes: Array, stack_names := PackedStringArray(), stack_count := -1):
-	var base_dir := scenes_path.get_base_dir()
-	if not base_dir.is_empty() and not DirAccess.dir_exists_absolute(base_dir):
-		DirAccess.make_dir_recursive_absolute(base_dir)
+	_ensure_base_dir(scenes_path)
 	var file := FileAccess.open(scenes_path, FileAccess.WRITE)
 	if not file:
 		EditorInterface.get_editor_toaster().push_toast(tr("Fast Scene: Could not save scene list."), EditorToaster.SEVERITY_ERROR)
@@ -118,6 +114,12 @@ func save_scenes(scenes: Array, stack_names := PackedStringArray(), stack_count 
 	}))
 	file.flush()
 
+## ファイルの置き先フォルダが無ければ作る。
+func _ensure_base_dir(file_path: String) -> void:
+	var base_dir := file_path.get_base_dir()
+	if not base_dir.is_empty() and not DirAccess.dir_exists_absolute(base_dir):
+		DirAccess.make_dir_recursive_absolute(base_dir)
+
 func _on_setting_changed(setting: String):
 	if setting == QUICK_RUN_LABEL_SETTING or setting == MAX_QUICK_RUN_WIDTH_SETTING:
 		var es := EditorInterface.get_editor_settings()
@@ -128,9 +130,7 @@ func _on_setting_changed(setting: String):
 		var new_path := str(ProjectSettings.get_setting(SCENE_LIST_SETTING)).strip_edges()
 		if new_path.is_empty():
 			return
-		var new_base_dir := new_path.get_base_dir()
-		if not new_base_dir.is_empty() and not DirAccess.dir_exists_absolute(new_base_dir):
-			DirAccess.make_dir_recursive_absolute(new_base_dir)
+		_ensure_base_dir(new_path)
 		if FileAccess.file_exists(scenes_path) and not FileAccess.file_exists(new_path):
 			DirAccess.rename_absolute(scenes_path, new_path)
 			EditorInterface.get_resource_filesystem().update_file(scenes_path)
