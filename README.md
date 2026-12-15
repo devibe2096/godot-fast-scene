@@ -9,7 +9,7 @@
 
 開いているシーンを「Add Current Scene」で登録し、「Edit Scene」でステージを行き来しています（同梱のデモシーンを使った例）。
 
-![Add Current Scene で登録し、Edit Scene でシーンを切り替える様子](docs/demo.gif)
+![Add Current Scene で登録し、Edit Scene でシーンを切り替える様子](docs/demo.webp)
 
 ## 特長
 
