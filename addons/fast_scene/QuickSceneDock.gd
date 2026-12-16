@@ -136,7 +136,7 @@ func _notification(what: int) -> void:
 		
 		NOTIFICATION_DRAG_BEGIN:
 			var data = get_viewport().gui_get_drag_data()
-			if data.get("type", "") == "quick_scene":
+			if data is Dictionary and data.get("type", "") == "quick_scene":
 				drop_preview.custom_minimum_size = scenes_container.get_child(0).size
 				for scene: Control in scenes_container.get_children():
 					scene.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
@@ -867,6 +867,8 @@ func _update_layout(layout: int) -> void:
 		scene.update_layout(layout)
 
 func _scene_can_drop(at_position: Vector2, data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
 	var type: String = data.get("type", "")
 	if type != "quick_scene":
 		return false

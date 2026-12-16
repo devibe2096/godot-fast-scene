@@ -53,7 +53,10 @@ func _enter_tree():
 			if data_variant == null: # Compat
 				var scene_list := data_string.split("\n")
 				for scene in scene_list:
-					scene_data.append({"path": scene, "style": {}})
+					# 空ファイル・末尾改行で空パスの項目が作られないようにする。
+					if scene.strip_edges().is_empty():
+						continue
+					scene_data.append({"path": scene.strip_edges(), "style": {}})
 				scene_file.close()
 				save_scenes(scene_data)
 			elif data_variant is Dictionary:
@@ -93,6 +96,9 @@ func _shortcut_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _exit_tree():
+	# 遅延保存の待機中にプラグインが無効化されても、変更を失わないよう保存しておく。
+	if is_instance_valid(dock) and dock.scene_list_dirty:
+		dock.save_scenes()
 	remove_dock(dock)
 	dock.queue_free()
 	quick_run_shortcut = null
